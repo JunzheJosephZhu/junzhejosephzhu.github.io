@@ -2,7 +2,7 @@
 layout: about
 title: about
 permalink: /
-subtitle: <a class=extra_space href='https://www.linkedin.com/in/joseph-junzhe-zhu-38023113b/'>Linkedin</a> <a class=extra_space href='https://scholar.google.com/citations?user=ss3SR9YAAAAJ&hl=en'>Google Scholar</a> <a class=extra_space href='https://github.com/JunzheJosephZhu'>Github</a> <a href=# class="collapsible extra_space">Wechat</a> <a class="content">josephz2000</a> 
+subtitle: <a class=extra_space href='https://www.linkedin.com/in/joseph-junzhe-zhu-38023113b/'>Linkedin</a> <a class=extra_space href='https://scholar.google.com/citations?user=ss3SR9YAAAAJ&hl=en'>Google Scholar</a> <a class=extra_space href='https://github.com/JunzheJosephZhu'>Github</a> <a class=extra_space href='mailto:junzhe.joseph.zhu@gmail.com'>Email</a> <a href=# class="collapsible extra_space">Wechat</a> <a class="content">josephz2000</a> 
 
 profile:
   align: right
@@ -10,23 +10,20 @@ profile:
   image_circular: false # crops the image to make it circular
   address: >
 
+top_video:
+  youtube_id: 7j0B6Bh6FKw
+  title: Tepan
+  caption: Tepan was my startup project from 2021 to 2025.
+
 work: true
 news: false  # includes a list of news items
 selected_papers: true # includes a list of papers marked as "selected={true}"
 previous: true # enables the Previous section
 social: true  # includes social icons at the bottom of the page
 ---
-I’m an AI researcher focused on training agents with reinforcement learning and building agent applications, currently building trading agents at Jump Trading. I started training neural networks in 2019, beginning with an LSTM that generated Shakespeare-style sonnets one character at a time. Since then, my research has spanned speech generation, robotic vision, 3D generation and understanding, and reinforcement learning for large language models.
+I’m an AI researcher focused on training agents with reinforcement learning and building agent applications, most recently building trading agents at Jump Trading. I started training neural networks in 2019, beginning with an LSTM that generated Shakespeare-style sonnets one character at a time. Since then, my research has spanned speech generation, robotic vision, 3D generation and understanding, and reinforcement learning for large language models.
 
 I declined a PhD offer from Berkeley AI(BAIR) and attended the master's program in Stanford CS, although I later dropped out after raising funding for my robotics startup. I did some research under the supervision of Jiajun Wu in <a href="https://svl.stanford.edu/">Stanford Vision and Learning Lab</a>(directed by Fei-Fei Li), and with Sanmi Koyejo in <a href="https://ilwiki.stanford.edu/doku.php?id=snap-servers:snap-servers">SNAP</a>. Before that, I graduated from UIUC in Electrical Engineering in 2.5 years with a top GPA and published a few papers, advised by <a href="http://www.ifp.illinois.edu/~hasegawa/">Prof. Mark Hasegawa-Johnson</a>.
-
-#### Tepan
-<div style="position: relative; width: 100%; padding-bottom: 56.25%; height: 0; overflow: hidden;">
-  <iframe style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" src="https://www.youtube.com/embed/7j0B6Bh6FKw" title="Tepan" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-</div>
-<div class="caption">
-  Tepan was my startup project from 2021 to 2025.
-</div>
 
 #### My tech stack
  Click each one to expand:
