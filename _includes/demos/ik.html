@@ -8,19 +8,13 @@
   @media (max-width: 600px) { #demo-ik .ik-float { float: none; width: 100%; margin: 1rem 0; } }
 </style>
 
-<div class="demo-video">
-  <iframe src="https://www.youtube.com/embed/s9EOxJvgYw4" title="Tepan v2 cutting a pepper" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+<div class="demo-video ik-float">
+  <iframe src="https://www.youtube.com/embed/OOp7t-b78PE" title="VR teleoperation of the Tepan robot" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
 </div>
 
 <h5>VR teleoperation &amp; inverse kinematics</h5>
 
 <p>At Tepan, our cooking robot holds a knife and a fork (really a spatula) on a weirdly shaped gantry: the fork arm hangs off the same gantry that carries the knife, so the two chains are coupled. To program the robot, I wrote a teleop stack where you hold two Oculus controllers and the robot follows your hands, with the IK solved live on every VR message.</p>
-
-
-
-<div class="demo-video ik-float">
-  <iframe src="https://www.youtube.com/embed/OOp7t-b78PE" title="VR teleoperation of the Tepan robot" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
-</div>
 
 <p>The key problem: your hands can do anything, the robot can't. So the job is to <b>project the relative movement of the VR controllers onto the configurations the robot can actually reach, while losing as little of the intended motion as possible.</b> Roughly:</p>
 
