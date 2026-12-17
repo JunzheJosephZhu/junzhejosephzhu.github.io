@@ -75,6 +75,13 @@ layout: default
             {%- include previous.html -%}
           {%- endif -%}
 
+          <!-- Tech stack, folded away at the bottom -->
+          <details class="tech-stack">
+            <summary><h2 style="display: inline;">My tech stack</h2></summary>
+            {% capture tech_stack %}{% include tech_stack.md %}{% endcapture %}
+            {{ tech_stack | markdownify }}
+          </details>
+
           <!-- News -->
           {% if page.news -%}
             <h2><a href="{{ '/news/' | relative_url }}" style="color: inherit;">news</a></h2>

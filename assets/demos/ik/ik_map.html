@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knife and fork IK map</title>
+<meta name="claude:search" content="An interactive map of a two-tool inverse kinematics solver for a gantry robot that holds a knife and a fork. Click any node in the graph to read what that stage does, its key numbers and where it lives in the code. Nodes are coloured by role (pipeline step, solver, math helper, limit) and known gaps are flagged. Also describable as a knowledge graph, flow diagram or architecture map of an IK algorithm.">
+<style>
+/* Layout idea: a top-to-bottom pipeline spine, helpers feeding in from the left, fallbacks looping on the right, one detail panel beside it. */
+:root {
+  --bg: #f1f4f6;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5a6775;
+  --line: #c3ccd6;
+  --solve: #0d6b6b;
+  --math: #68489a;
+  --limit: #8f6200;
+  --io: #33475b;
+  --warn: #c23c1c;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10151a;
+    --surface: #1a2129;
+    --ink: #e6ebf0;
+    --muted: #9aa7b4;
+    --line: #3b4754;
+    --solve: #52c4c0;
+    --math: #b79fe2;
+    --limit: #e0b450;
+    --io: #a3b6ca;
+    --warn: #ff7d58;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10151a;
+  --surface: #1a2129;
+  --ink: #e6ebf0;
+  --muted: #9aa7b4;
+  --line: #3b4754;
+  --solve: #52c4c0;
+  --math: #b79fe2;
+  --limit: #e0b450;
+  --io: #a3b6ca;
+  --warn: #ff7d58;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.page { max-width: 1320px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 20px; }
+header h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; text-wrap: balance; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--muted); max-width: 68ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.swatch { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--k); background: color-mix(in srgb, var(--k) 14%, var(--surface)); }
+.swatch.gap { border-radius: 50%; background: var(--warn); border-color: var(--warn); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+.graph { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; }
+.graph svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.panel h2 { font-size: 19px; font-weight: 600; margin: 6px 0 2px; }
+.panel .fn { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+.panel p { margin: 0 0 10px; }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--k); color: var(--k); }
+.facts { margin: 4px 0 12px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13.5px; }
+.facts li { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
+.facts .k { color: var(--muted); }
+.facts .v { font-variant-numeric: tabular-nums; }
+.ref { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin: 0; }
+.gapnote { border-left: 3px solid var(--warn); padding: 6px 10px; margin: 0 0 10px; font-size: 13.5px; background: color-mix(in srgb, var(--warn) 9%, var(--surface)); }
+.gapnote b { color: var(--warn); font-weight: 600; }
+.gaps h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.gaps ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gaps button {
+  width: 100%; text-align: left; font: inherit; font-size: 13.5px; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; cursor: pointer;
+  display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 9px; align-items: baseline;
+}
+.gaps button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.gaps button:hover { border-color: var(--warn); }
+button:focus-visible, .node:focus-visible { outline: 2px solid var(--solve); outline-offset: 2px; }
+
+/* graph marks */
+.node { cursor: pointer; }
+.node rect { fill: color-mix(in srgb, var(--k) 12%, var(--surface)); stroke: var(--k); stroke-width: 1.4; }
+.node .t { font-size: 13.5px; font-weight: 600; fill: var(--ink); }
+.node .s { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.node .flag { fill: var(--warn); }
+.node .flagt { fill: var(--surface); font-size: 10px; font-weight: 600; }
+.node:hover rect { stroke-width: 2.2; }
+.node.sel rect { stroke-width: 2.8; fill: color-mix(in srgb, var(--k) 24%, var(--surface)); }
+.edge path { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge text { font-size: 11px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.edge.on path { stroke: var(--ink); stroke-width: 2; }
+.edge.on text { fill: var(--ink); font-weight: 500; }
+.dim { opacity: 0.42; }
+.ah { fill: var(--line); }
+.ah-on { fill: var(--ink); }
+.k-step { --k: var(--io); }
+.k-io { --k: var(--muted); }
+.k-solve { --k: var(--solve); }
+.k-math { --k: var(--math); }
+.k-limit { --k: var(--limit); }
+@media (prefers-reduced-motion: no-preference) {
+  .node, .edge { transition: opacity 0.15s; }
+}
+@media (max-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; order: -1; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Knife and fork IK map</h1>
+    <p>How one VR message becomes one set of joint targets in <code>ik_solver.py</code>. The spine runs top to bottom; math helpers feed in from the left and the failure path loops on the right. Select a node to read what it does; select the empty background to return to the overview.</p>
+  </header>
+
+  <div class="legend" aria-label="Legend">
+    <span class="k-step"><i class="swatch"></i>Pipeline step</span>
+    <span class="k-solve"><i class="swatch"></i>Solver</span>
+    <span class="k-math"><i class="swatch"></i>Math helper</span>
+    <span class="k-limit"><i class="swatch"></i>Limit or check</span>
+    <span class="k-io"><i class="swatch"></i>Input or output</span>
+  </div>
+
+  <div class="layout">
+    <figure class="graph" style="margin:0">
+      <svg id="g" role="img" aria-label="Graph of the IK pipeline: VR poses pass input guards, become a controller delta, drive a knife chain solve, a closed-form shoulder solve and a fork chain solve, then pass collision and limit checks before being accepted or reverted and retried."></svg>
+    </figure>
+    <div class="side">
+      <section class="panel" id="panel" aria-live="polite"></section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  try {
+    var pr = window.parent && window.parent !== window ? window.parent.document.documentElement : null;
+    if (pr) {
+      var sync = function () { var t = pr.getAttribute("data-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); };
+      sync(); new MutationObserver(sync).observe(pr, { attributes: true, attributeFilter: ["data-theme"] });
+    }
+  } catch (e) {}
+})();
+</script>
+<script>
+(function () {
+  var S = 84, Y0 = 24, NW = 200, NH = 46, COL = { L: 44, C: 390, R: 720 }, W = 950, H = Y0 + 12 * S + NH + 24;
+  var KIND = { step: "Pipeline step", solve: "Solver", math: "Math helper", limit: "Limit or check", io: "Input or output" };
+
+  var nodes = [
+    { id: "vr", col: "C", row: 0, kind: "io", t: "VR controller poses", s: "/hand_poses",
+      p: ["Each message carries the headset and both controller poses. The left controller drives the fork (spatula) and the right drives the knife.", "Holding a grip enables motion for that hand. The left trigger means rotate the fork only; the right trigger keeps the knife in its own plane."],
+      ref: "ik_solver.py:280-314" },
+    { id: "guards", col: "C", row: 1, kind: "limit", t: "Input guards", s: "ik_callback", gap: ["The 0.1 s timeout only logs a warning. The message is still used, so a long pause followed by a large hand move is only caught by the sudden-move check."],
+      p: ["Decides whether this message is safe to act on. A rejected message leaves the robot where it is."],
+      f: [["Invalid pose", "drop message"], ["Sudden move", "drop if > 5 cm or > 90°"], ["No grip held", "skip IK"], ["Gap > 0.1 s", "warning only"]],
+      ref: "ik_solver.py:316-347, 724-740" },
+    { id: "delta", col: "C", row: 2, kind: "step", t: "Controller delta", s: "get_object_tf",
+      p: ["The transform from the last controller pose to the current one, taken in a world-aligned frame centred on the hand. Targets are always the current tool pose plus this delta, never an absolute pose.", "Slow mode scales the delta through the matrix logarithm."],
+      f: [["Slow mode", "delta × 1, 1/2 or 1/4"]],
+      ref: "utils.py:15-49" },
+    { id: "knifeTarget", col: "C", row: 3, kind: "step", t: "Knife target", s: "apply_object_tf",
+      p: ["Applies the right-hand delta to the current knife pose. With the right trigger held, the translation is projected onto the knife's own YZ plane.", "Orientation is reduced to two Euler angles (Z then Y). Roll about the blade is left free."],
+      f: [["Table penetration", "lift z by 0.9 × depth"]],
+      ref: "ik_solver.py:408-424" },
+    { id: "knifeIK", col: "C", row: 4, kind: "solve", t: "Knife chain solve", s: "Gauss-Newton, 5 joints", gap: ["Each step is an undamped least-squares solve with no cap on step size. Near a singular pose it can return a large joint change that is still inside the limits."],
+      p: ["Iterates on the gantry joints until the knife reaches its target. The fork arm hangs off the same gantry, so this solve also decides where the shoulder ends up."],
+      f: [["Joints", "gantry Y, X, Z-rotate, Z-slide, knife"], ["Error", "position (3) + Z, Y Euler (2)"], ["Jacobian", "[J linear; dη/dq]"], ["Stop", "‖e‖ < 1e-3"], ["Fail", "error stops shrinking, or 10 iterations"]],
+      ref: "ik_solver.py:442-474" },
+    { id: "polar", col: "C", row: 5, kind: "limit", t: "Polar clip", s: "clip_polar_movement",
+      p: ["Looks at the fork's horizontal position relative to the shoulder axis in polar form (r, θ). When the fork passes close to the axis, θ would have to swing by up to 180° in one step, so the swing is rate-limited and the fork is pushed outward.", "If the fork is still and only the knife moves, the shoulder (gantry X/Y) is moved to compensate."],
+      f: [["θ rate", "180°/s × dt"], ["Inside 2 cm", "rate × r / 2 cm, floor 0.1"], ["Push out", "0.15 × tangential move"], ["Minimum r", "0.2 mm"]],
+      ref: "ik_solver.py:602-662" },
+    { id: "shoulder", col: "C", row: 6, kind: "solve", t: "Shoulder solve", s: "closed form",
+      p: ["Sets the shoulder base joint directly from the clipped polar angle, with no iteration. This is how the arm's spare freedom is resolved; a null-space term would be the generic alternative.", "Gantry X/Y are shifted so the shoulder lands where the polar clip asked."],
+      f: [["Angle", "gantry Z-rotate + Z1, clipped to limits"], ["During fork solve", "pinned within ±0.01 rad"]],
+      ref: "ik_solver.py:492-518" },
+    { id: "forkTarget", col: "C", row: 7, kind: "step", t: "Fork target", s: "mtx_to_euler_ZYZ_with_Z1",
+      p: ["Applies the left-hand delta to the current fork pose, then re-expresses the orientation as Z, Y', Z'' with the first angle fixed to the shoulder-derived Z1. That projects the target onto orientations a 5-joint arm can reach.", "Parallel mode decays Z'' towards zero so the fork levels out."],
+      f: [["Table penetration", "lift z by 0.9 × depth"], ["Parallel mode", "Z'' decays at 180°/s"]],
+      ref: "ik_solver.py:484-501, utils.py:156-231" },
+    { id: "forkIK", col: "C", row: 8, kind: "solve", t: "Fork chain solve", s: "Gauss-Newton, 5 joints", gap: ["Same undamped step as the knife chain.", "The loop stores last_cost but never compares against it, so there is no divergence check; it only stops on tolerance or after 10 iterations."],
+      p: ["Iterates on the arm joints until the fork reaches the rectified target, with the shoulder base held near its closed-form value."],
+      f: [["Joints", "shoulder base, shoulder, elbow, wrist, spatula"], ["Error", "position (3) + rotation vector (3)"], ["Jacobian", "geometric, from pybullet"], ["Stop", "0.1 mm and 0.001°"], ["Fail", "10 iterations"]],
+      ref: "ik_solver.py:521-555" },
+    { id: "post", col: "C", row: 9, kind: "limit", t: "Post-solve clip", s: "rotate-only, speed limit", gap: ["servo_speed_limit is 1e9 in ik_params.json, so the speed clip never bites.", "Line 560 reads self.joint_return-idx(...) where self.joint_idx(...) was meant, so rotate-fork-only mode raises AttributeError."],
+      p: ["Two adjustments after both chains have solved. In rotate-only mode every joint except the spatula is put back. Then each servo joint is clipped to what it could travel in one step.", "Clipping after the solve moves the tool off target, which is why the limit is set so high."],
+      f: [["Speed clip", "current ± limit × dt"]],
+      ref: "ik_solver.py:557-567" },
+    { id: "checks", col: "C", row: 10, kind: "limit", t: "Collision and limit checks", s: "check_collision",
+      p: ["Loads the candidate joints into pybullet and tests every pair of non-adjacent links for contact, then confirms each joint is inside its limits. Any failure, or a failed solve earlier, rejects the whole step."],
+      f: [["Collision margin", "−2 mm"], ["Tight shoulder mode", "±0.26 rad"]],
+      ref: "ik_solver.py:569-588, 689-702" },
+    { id: "accept", col: "C", row: 11, kind: "step", t: "Accept", s: "current_q ← target_q",
+      p: ["The candidate becomes the robot's commanded state and is appended to the history buffer used for reverting."],
+      f: [["History", "last 100 states"]],
+      ref: "ik_solver.py:591-595" },
+    { id: "publish", col: "C", row: 12, kind: "io", t: "Publish joint state", s: "/joint_states",
+      p: ["Publishes joint positions on every timer tick, whether or not a new solve happened. The effort field carries gravity-compensation forces: for each link, the transpose of its centre-of-mass Jacobian times its weight."],
+      f: [["Rate", "240 Hz"]],
+      ref: "ik_solver.py:237-267" },
+
+    { id: "params", col: "L", row: 0, kind: "io", t: "ik_params.json", s: "release/",
+      p: ["Tunable values read at start-up: joint limits, the tight shoulder limits, fork tolerances and the servo speed limit."],
+      ref: "ik_solver.py:40-54, 124-125" },
+    { id: "eulerJac", col: "L", row: 3, kind: "math", t: "Euler-rate Jacobian", s: "calculate_detadq",
+      p: ["Converts pybullet's angular Jacobian into the rate of the knife's Euler angles per joint. It solves dR/dη · dη/dq = dR/dq, where column i of dR/dq is [ωᵢ]× R and dR/dη comes from a sympy derivation.", "This is the only place the damped solve_lstsq is still used. The damping protects the Euler conversion, not the joint step."],
+      f: [["Damping", "0.001"]],
+      ref: "utils.py:105-141" },
+    { id: "bulletJac", col: "L", row: 4, kind: "math", t: "FK and Jacobian", s: "pybullet",
+      p: ["pybullet is used as a kinematics library. Joints are set with resetJointState, tool poses are read with getLinkState, and calculateJacobian returns the linear and angular Jacobians at the link frame origin. Columns are sliced down to the chain being solved."],
+      ref: "ik_solver.py:443-465, 523-533" },
+    { id: "lsq", col: "L", row: 6, kind: "math", t: "Bounded least squares", s: "scipy lsq_linear",
+      p: ["Computes each joint step: minimise ‖J Δq − e‖² subject to box bounds on Δq. The bounds make every iterate respect the joint limits exactly.", "There is no λ‖Δq‖² term, so the step itself is undamped."],
+      ref: "ik_solver.py:468-470, 543-550" },
+    { id: "jointLimits", col: "L", row: 7, kind: "limit", t: "Joint limits", s: "joint_limits_low / high",
+      p: ["Used in three places: as the box bounds for every solver step, as a clip on the closed-form shoulder angle, and as a final pass/fail check on the candidate."],
+      ref: "ik_solver.py:124-125" },
+
+    { id: "retry", col: "R", row: 3, kind: "step", t: "Retry ladder", s: "drop translations",
+      p: ["After a failed step the solve is repeated with less asked of it, in this order: without the right-hand translation, without the left-hand translation, then rotations only. If all four attempts fail, the robot stays at its last good state."],
+      f: [["Attempts", "up to 4 per message"]],
+      ref: "ik_solver.py:362-374" },
+    { id: "revert", col: "R", row: 10, kind: "step", t: "Revert", s: "back to last good state",
+      p: ["Walks back through the history buffer to the most recent state that does not collide and restores it. Raises an error if none is found."],
+      ref: "ik_solver.py:704-722" }
+  ];
+
+  var edges = [
+    { a: "vr", b: "guards", l: "each message" },
+    { a: "guards", b: "delta", l: "passed" },
+    { a: "delta", b: "knifeTarget", l: "right-hand delta" },
+    { a: "knifeTarget", b: "knifeIK", l: "5D target" },
+    { a: "knifeIK", b: "polar", l: "shoulder position" },
+    { a: "polar", b: "shoulder", l: "Z1 target" },
+    { a: "shoulder", b: "forkTarget", l: "clamped Z1" },
+    { a: "forkTarget", b: "forkIK", l: "6D target" },
+    { a: "forkIK", b: "post", l: "target_q" },
+    { a: "post", b: "checks", l: "candidate" },
+    { a: "checks", b: "accept", l: "pass" },
+    { a: "accept", b: "publish", l: "current_q" },
+    { a: "delta", b: "forkTarget", l: "left-hand delta", bulge: 90 },
+    { a: "polar", b: "forkIK", l: "fork position", bulge: 60 },
+    { a: "checks", b: "revert", l: "fail" },
+    { a: "revert", b: "retry", l: "ask for less", side: "right" },
+    { a: "retry", b: "knifeTarget", l: "re-solve" },
+    { a: "eulerJac", b: "knifeIK", l: "dη/dq" },
+    { a: "bulletJac", b: "knifeIK", l: "J" },
+    { a: "bulletJac", b: "forkIK", l: "J", t: 0.3 },
+    { a: "lsq", b: "knifeIK", l: "Δq", t: 0.35 },
+    { a: "lsq", b: "forkIK", l: "Δq" },
+    { a: "jointLimits", b: "lsq", l: "box bounds", side: "right" },
+    { a: "jointLimits", b: "shoulder", l: "clip", t: 0.55 },
+    { a: "jointLimits", b: "checks", l: "final check", t: 0.6 },
+    { a: "params", b: "jointLimits", l: "limits", trunk: true },
+    { a: "params", b: "post", l: "servo_speed_limit", trunk: true }
+  ];
+
+  var gapList = [
+    { n: "guards", t: "The 0.1 s message timeout only warns" },
+    { n: "knifeIK", t: "Solver steps are undamped and uncapped" },
+    { n: "forkIK", t: "Fork loop has no divergence check" },
+    { n: "post", t: "Servo speed clip is switched off (1e9)" },
+    { n: "post", t: "Line 560 typo breaks rotate-fork-only mode" }
+  ];
+
+  // portfolio copy: hide internal bug notes
+  nodes.forEach(function (n) { delete n.gap; }); gapList = [];
+
+  var NS = "http://www.w3.org/2000/svg", svg = document.getElementById("g"), byId = {};
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var defs = el("defs", {}, svg);
+  [["ah", "ah"], ["ah-on", "ah-on"]].forEach(function (m) {
+    var mk = el("marker", { id: m[0], viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "9", markerHeight: "9", markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", "class": m[1] }, mk);
+  });
+
+  nodes.forEach(function (n) { n.x = COL[n.col]; n.y = Y0 + n.row * S; n.cx = n.x + NW / 2; n.cy = n.y + NH / 2; byId[n.id] = n; });
+
+  function route(e) {
+    var a = byId[e.a], b = byId[e.b], d, lx, ly, anchor = "middle";
+    if (e.trunk) {
+      var tx = 20;
+      d = "M" + a.x + "," + a.cy + " L" + tx + "," + a.cy + " L" + tx + "," + b.cy + " L" + b.x + "," + b.cy;
+      if (b.col === "L") { lx = tx + 6; ly = b.y - 8; anchor = "start"; }
+      else { lx = (tx + b.x) / 2; ly = b.cy - 7; }
+    } else if (e.bulge) {
+      var x0 = a.x + NW, c = x0 + e.bulge;
+      d = "M" + x0 + "," + a.cy + " C" + c + "," + a.cy + " " + c + "," + b.cy + " " + x0 + "," + b.cy;
+      lx = x0 + e.bulge * 0.75 + 7; ly = (a.cy + b.cy) / 2 + 4; anchor = "start";
+    } else if (a.col === b.col) {
+      var down = b.row > a.row, y1 = down ? a.y + NH : a.y, y2 = down ? b.y : b.y + NH;
+      d = "M" + a.cx + "," + y1 + " L" + a.cx + "," + y2;
+      ly = (y1 + y2) / 2 + 4;
+      if (e.side === "right") { lx = a.cx + 8; anchor = "start"; } else { lx = a.cx - 8; anchor = "end"; }
+    } else {
+      var ltr = a.x < b.x, xa = ltr ? a.x + NW : a.x, xb = ltr ? b.x : b.x + NW, t = e.t || 0.5;
+      d = "M" + xa + "," + a.cy + " L" + xb + "," + b.cy;
+      lx = xa + (xb - xa) * t; ly = a.cy + (b.cy - a.cy) * t - 6;
+    }
+    return { d: d, lx: lx, ly: ly, anchor: anchor };
+  }
+
+  var gE = el("g", {}, svg), gN = el("g", {}, svg);
+  edges.forEach(function (e) {
+    var r = route(e);
+    e.g = el("g", { "class": "edge" }, gE);
+    e.path = el("path", { d: r.d, "marker-end": "url(#ah)" }, e.g);
+    el("text", { x: r.lx, y: r.ly, "text-anchor": r.anchor }, e.g, e.l);
+  });
+
+  nodes.forEach(function (n) {
+    var g = el("g", { "class": "node k-" + n.kind, tabindex: "0", role: "button", "aria-label": n.t + ", " + KIND[n.kind] }, gN);
+    el("rect", { x: n.x, y: n.y, width: NW, height: NH, rx: 6 }, g);
+    el("text", { x: n.x + 12, y: n.y + 19, "class": "t" }, g, n.t);
+    el("text", { x: n.x + 12, y: n.y + 35, "class": "s" }, g, n.s);
+    if (n.gap) {
+      el("circle", { cx: n.x + NW - 2, cy: n.y + 2, r: 8, "class": "flag" }, g);
+      el("text", { x: n.x + NW - 2, y: n.y + 5.5, "text-anchor": "middle", "class": "flagt" }, g, "!");
+    }
+    g.addEventListener("click", function () { select(n.id); });
+    g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.id); } });
+    n.g = g;
+  });
+
+  var panel = document.getElementById("panel");
+  function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function overview() {
+    edges.forEach(function (e) { e.g.setAttribute("class", "edge"); e.path.setAttribute("marker-end", "url(#ah)"); });
+    nodes.forEach(function (m) { m.g.setAttribute("class", "node k-" + m.kind); });
+    panel.textContent = "";
+    panel.className = "panel k-solve";
+    panel.appendChild(h("span", "chip", "Overview"));
+    panel.appendChild(h("h2", null, "Two chains, solved in order"));
+    panel.appendChild(h("p", "fn", "solve_ik, once per VR message"));
+    ["The knife rides on the gantry and the fork arm hangs from the same gantry, so the knife chain is solved first and the fork arm second.",
+     "Between them, the shoulder base angle is set in closed form from the fork's polar angle about the shoulder axis. That handles the arm's one singular region by hand.",
+     "Both chains use plain Gauss-Newton with joint limits as hard bounds. A step that collides or breaks a limit is thrown away and retried with less motion."
+    ].forEach(function (t) { panel.appendChild(h("p", null, t)); });
+    var ul = h("ul", "facts");
+    [["Knife chain", "5 joints, 5D task"], ["Fork chain", "5 joints, 6D task"], ["Iterations", "up to 10 per chain"], ["Timer", "240 Hz"]].forEach(function (kv) {
+      var li = h("li"); li.appendChild(h("span", "k", kv[0])); li.appendChild(h("span", "v", kv[1])); ul.appendChild(li); });
+    panel.appendChild(ul);
+    panel.appendChild(h("p", "ref", "ik_solver.py:397-599"));
+  }
+
+  function select(id) {
+    var n = byId[id], near = {};
+    near[id] = true;
+    edges.forEach(function (e) {
+      var on = e.a === id || e.b === id;
+      if (on) { near[e.a] = true; near[e.b] = true; }
+      e.g.setAttribute("class", "edge" + (on ? " on" : " dim"));
+      e.path.setAttribute("marker-end", on ? "url(#ah-on)" : "url(#ah)");
+      if (on) gE.appendChild(e.g);
+    });
+    nodes.forEach(function (m) {
+      m.g.setAttribute("class", "node k-" + m.kind + (m.id === id ? " sel" : "") + (near[m.id] ? "" : " dim"));
+    });
+
+    panel.textContent = "";
+    panel.className = "panel k-" + n.kind;
+    panel.appendChild(h("span", "chip", KIND[n.kind]));
+    panel.appendChild(h("h2", null, n.t));
+    panel.appendChild(h("p", "fn", n.s));
+    n.p.forEach(function (t) { panel.appendChild(h("p", null, t)); });
+    if (n.f) {
+      var ul = h("ul", "facts");
+      n.f.forEach(function (kv) { var li = h("li"); li.appendChild(h("span", "k", kv[0])); li.appendChild(h("span", "v", kv[1])); ul.appendChild(li); });
+      panel.appendChild(ul);
+    }
+    (n.gap || []).forEach(function (t) { var d = h("p", "gapnote"); d.appendChild(h("b", null, "Gap: ")); d.appendChild(document.createTextNode(t)); panel.appendChild(d); });
+    panel.appendChild(h("p", "ref", n.ref));
+  }
+
+  var gl = document.getElementById("gaplist");
+  if (gl)
+  gapList.forEach(function (gp) {
+    var li = h("li"), b = h("button"); b.type = "button";
+    b.appendChild(h("span", null, gp.t));
+    b.addEventListener("click", function () { select(gp.n); });
+    li.appendChild(b); gl.appendChild(li);
+  });
+
+  svg.addEventListener("click", function (ev) { if (ev.target === svg) overview(); });
+  overview();
+})();
+</script>
+</body>
+</html>

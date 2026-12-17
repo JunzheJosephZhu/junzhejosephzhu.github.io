@@ -1,0 +1,55 @@
+<!-- _includes/demos.html: tabbed project demos. Each pane's content lives in _includes/demos/<slug>.html -->
+<style>
+  .demos { margin: 1rem 0 3.5rem; padding: 0.75rem 1.25rem 1.25rem; border: 1px solid var(--global-divider-color); border-radius: 10px; background: var(--global-card-bg-color); }
+  @media (max-width: 600px) { .demos { padding: 0.5rem 0.75rem 1rem; } }
+  .demos-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; border-bottom: 1px solid var(--global-divider-color); margin-bottom: 1.25rem; }
+  .demos-tab { background: none; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; padding: 0.45rem 0.8rem; margin-bottom: -1px; font-size: 0.95rem; color: var(--global-text-color-light); cursor: pointer; }
+  .demos-tab:hover { color: var(--global-theme-color); }
+  .demos-tab[aria-selected="true"] { color: var(--global-theme-color); border-color: var(--global-divider-color); background: var(--global-card-bg-color); font-weight: 500; }
+  .demos-pane[hidden] { display: none; }
+  .demos-pane .demo-video { position: relative; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; margin: 1rem 0; }
+  .demos-pane .demo-video.vertical { max-width: 360px; aspect-ratio: 9 / 16; }
+  .demos-pane .demo-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 6px; }
+  .demos-pane .demo-figure { margin: 1rem 0; }
+  .demos-pane .demo-figure img { max-width: 100%; height: auto; border-radius: 6px; }
+  .demos-pane .demo-figure figcaption { font-size: 0.85rem; color: var(--global-text-color-light); margin-top: 0.35rem; }
+  .demos-pane .demo-embed { width: 100%; border: 1px solid var(--global-divider-color); border-radius: 6px; }
+</style>
+
+<div class="demos">
+  <div class="demos-tabs" role="tablist">
+    <button class="demos-tab" role="tab" id="demo-tab-tepan" aria-controls="demo-tepan" aria-selected="true">Robot chef</button>
+    <button class="demos-tab" role="tab" id="demo-tab-rl" aria-controls="demo-rl" aria-selected="false">Computer-use RL</button>
+    <button class="demos-tab" role="tab" id="demo-tab-ik" aria-controls="demo-ik" aria-selected="false">VR teleop &amp; inverse kinematics</button>
+    <button class="demos-tab" role="tab" id="demo-tab-pointcloud" aria-controls="demo-pointcloud" aria-selected="false">Point cloud segmentation</button>
+    <button class="demos-tab" role="tab" id="demo-tab-foc" aria-controls="demo-foc" aria-selected="false">Stepper motor FOC</button>
+    <button class="demos-tab" role="tab" id="demo-tab-densematcher" aria-controls="demo-densematcher" aria-selected="false">DenseMatcher</button>
+    <button class="demos-tab" role="tab" id="demo-tab-hifa" aria-controls="demo-hifa" aria-selected="false">HiFA</button>
+    <button class="demos-tab" role="tab" id="demo-tab-depth" aria-controls="demo-depth" aria-selected="false">Depth diffusion</button>
+  </div>
+  <div class="demos-pane" role="tabpanel" id="demo-tepan" aria-labelledby="demo-tab-tepan">{% include demos/tepan.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-rl" aria-labelledby="demo-tab-rl" hidden>{% include demos/rl.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-ik" aria-labelledby="demo-tab-ik" hidden>{% include demos/ik.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-pointcloud" aria-labelledby="demo-tab-pointcloud" hidden>{% include demos/pointcloud.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-foc" aria-labelledby="demo-tab-foc" hidden>{% include demos/foc.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-densematcher" aria-labelledby="demo-tab-densematcher" hidden>{% include demos/densematcher.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-hifa" aria-labelledby="demo-tab-hifa" hidden>{% include demos/hifa.html %}</div>
+  <div class="demos-pane" role="tabpanel" id="demo-depth" aria-labelledby="demo-tab-depth" hidden>{% include demos/depth.html %}</div>
+</div>
+
+<script>
+  (function () {
+    var tabs = document.querySelectorAll('.demos-tab');
+    function select(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on);
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      // panes typeset while hidden can have wrong sizes, so re-typeset on show
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById(tab.getAttribute('aria-controls'))]);
+      window.dispatchEvent(new Event('resize'));
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { select(t); }); });
+  })();
+</script>

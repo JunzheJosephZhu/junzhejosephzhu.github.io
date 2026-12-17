@@ -1,0 +1,118 @@
+<style>
+  #demo-tepan .tp-flow { margin: 0.8rem 0 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  #demo-tepan .tp-lane { display: flex; align-items: stretch; gap: 0.35rem; flex-wrap: nowrap; }
+  #demo-tepan .tp-lane-label { flex: 0 0 3.6rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--global-text-color-light); align-self: center; }
+  #demo-tepan .tp-box { flex: 1 1 0; min-width: 0; border: 1px solid var(--global-divider-color); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--global-card-bg-color); font-size: 0.8rem; line-height: 1.3; color: var(--global-text-color); }
+  #demo-tepan .tp-box b { display: block; color: var(--global-theme-color); font-size: 0.85rem; }
+  #demo-tepan .tp-box code, #demo-tepan .tp-tool code { font-size: 0.75rem; overflow-wrap: anywhere; }
+  #demo-tepan .tp-box.tp-key { border: 1.5px solid var(--global-theme-color); }
+  #demo-tepan .tp-arrow { flex: 0 0 auto; align-self: center; color: var(--global-text-color-light); font-size: 1rem; }
+  #demo-tepan .tp-link { text-align: center; color: var(--global-text-color-light); font-size: 0.8rem; line-height: 1.2; }
+  #demo-tepan .tp-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.4rem; margin: 0.6rem 0 1.2rem; }
+  #demo-tepan .tp-tool { border: 1px solid var(--global-divider-color); border-left: 3px solid var(--global-theme-color); border-radius: 4px; padding: 0.35rem 0.5rem; background: var(--global-card-bg-color); font-size: 0.8rem; line-height: 1.3; color: var(--global-text-color); }
+  #demo-tepan .tp-tool.tp-see { border-left-color: var(--global-text-color-light); }
+  #demo-tepan .tp-tool code { display: block; color: var(--global-theme-color); margin-bottom: 0.1rem; }
+  #demo-tepan .tp-legend { font-size: 0.8rem; color: var(--global-text-color-light); }
+  #demo-tepan .tp-note { font-size: 0.85rem; color: var(--global-text-color-light); }
+  #demo-tepan ul { padding-left: 1.2rem; }
+  #demo-tepan li { margin-bottom: 0.3rem; }
+  @media (max-width: 600px) {
+    #demo-tepan .tp-lane { flex-direction: column; }
+    #demo-tepan .tp-lane-label { flex: none; align-self: flex-start; }
+    #demo-tepan .tp-arrow { transform: rotate(90deg); }
+  }
+</style>
+
+<div class="demo-video">
+  <iframe src="https://www.youtube.com/embed/7j0B6Bh6FKw" title="Tepan robot with agent tool-call visualization" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+</div>
+
+<h5>Robot chef</h5>
+
+<p>A fully automated robotic chef I built in my garage, driven by GPT-4o tool calls. Tepan was my startup project from 2021 to 2025.</p>
+
+<p>The robot is a gantry over a flat-top griddle with a wrist carrying two spatulas, and the software is a ROS workspace I wrote from scratch: robot model, IK controller, motor drivers, a camera + segmentation client, a library of cooking motions, and on top of all that an LLM that reads the recipe and decides which motion to run next. Here's how the pieces fit together.</p>
+
+<div class="tp-flow" role="img" aria-label="Architecture: a recipe stage goes to a GPT-4o agent that makes one tool call at a time. Motion tool calls run motion primitives, which produce smoothed task-space trajectories; a ROS IK controller turns them into joint states, and a serial driver sends them to an STM32 and an Arduino that drive the motors. An overhead camera feeds a Mask2Former segmentation server; the masks are converted to table coordinates and returned to the agent's perception tools and to the motion primitives.">
+  <div class="tp-lane">
+    <div class="tp-lane-label">Plan</div>
+    <div class="tp-box"><b>Recipe stage</b>plain text, e.g. &ldquo;Chop salmon roughly&rdquo;</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box tp-key"><b>GPT-4o agent</b>sees camera frames + recent tool results, makes exactly one tool call per decision</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box"><b>Tool layer</b>perception tools return table coordinates in meters; motion tools take them as arguments</div>
+  </div>
+  <div class="tp-link">&darr; motion tools call into the primitive library &darr;</div>
+  <div class="tp-lane">
+    <div class="tp-lane-label">Act</div>
+    <div class="tp-box"><b>Motion primitives</b><code>planner</code>: slice, chop, flip, pile, stir, scrape</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box"><b>Trajectories</b>LSPB-smoothed waypoints in task space, dry-run through IK before executing</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box"><b>IK controller</b><code>controller</code>: URDF kinematics, Newton-Raphson IK, joint limits, collision checks</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box"><b>Motor drivers</b><code>serial_motor</code>: STM32 (spatulas, wrist, Z) + Arduino (XY gantry) at 50&nbsp;Hz</div>
+  </div>
+  <div class="tp-link">&uarr; perception feeds both the agent's tools and the primitives &uarr;</div>
+  <div class="tp-lane">
+    <div class="tp-lane-label">See</div>
+    <div class="tp-box"><b>Overhead camera</b>cropped to the griddle</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box"><b>Segmentation</b><code>detector</code>: ROS service that queries a Mask2Former model server for just the recipe's ingredients</div>
+    <div class="tp-arrow">&rarr;</div>
+    <div class="tp-box"><b>Mask geometry</b>center, principal axes, tips and width of each ingredient, converted from pixels to meters on the griddle</div>
+  </div>
+</div>
+
+<h6><b>What the agent can call</b></h6>
+
+<p>The demo recipe is zucchini and salmon: slice the zucchini and pull off the stem, stir it while the salmon sears, flip the salmon, chop it, then mix everything. The agent gets one recipe stage at a time and this tool menu:</p>
+
+<div class="tp-tools">
+  <div class="tp-tool tp-see"><code>find_segmentation_mask_tip</code>both ends of the zucchini, so it knows where to start slicing</div>
+  <div class="tp-tool tp-see"><code>find_segmentation_mask_center</code>center of the union of masks for some ingredients, before stirring or mixing</div>
+  <div class="tp-tool tp-see"><code>find_segmentation_mask_size</code>salmon center, length, width and endpoints, plus a proposed hold-and-chop plan</div>
+  <div class="tp-tool"><code>hold_cucumber_and_slice</code>one batch of slices: hold the zucchini with one spatula, cut with the other</div>
+  <div class="tp-tool"><code>grab_stem</code>pinch the leftover stem end and set it aside</div>
+  <div class="tp-tool"><code>stir_and_scoop</code>stir and gather some ingredients, piling them first if they're too spread out</div>
+  <div class="tp-tool"><code>pile</code>push the farthest-out pieces back toward a target spot, one attempt per call</div>
+  <div class="tp-tool"><code>flip</code>turn the salmon over to sear the other side</div>
+  <div class="tp-tool"><code>hold_salmon</code>clamp the fillet at a position, angle and spatula opening</div>
+  <div class="tp-tool"><code>chop_held_salmon</code>a batch of cuts, closing the gap between spatulas a bit each time</div>
+  <div class="tp-tool tp-see"><code>wait</code>watch for a few more seconds (e.g. while the salmon sears)</div>
+  <div class="tp-tool tp-see"><code>transition_stage · finished</code>move on to the next recipe stage, or end the recipe</div>
+</div>
+<p class="tp-legend">Accent bar: tools that move the robot. Grey bar: perception and flow control.</p>
+
+<p>Perception tools only return numbers; the agent has to copy those coordinates into the motion calls itself (e.g. measure the salmon, then <code>hold_salmon</code> where the plan says, then <code>chop_held_salmon</code>). Calls that don't make sense at that point, like chopping before holding, get rejected with a hint, and the agent tries again.</p>
+
+<h6><b>1. The robot model and IK controller</b></h6>
+
+<ul>
+  <li><b>Kinematics.</b> The URDF has an XY gantry, a Z axis, a wrist that rotates, and two spatulas, each driven by a pair of linear joints whose difference sets the blade's tilt. That's 8 actuated joints, and the passive linkage angles are written as SymPy expressions of the actuated joints, so the IK works on the real geometry.</li>
+  <li><b>Task-space control.</b> A ROS node subscribes to task-space targets and publishes joint states. It runs Newton-Raphson IK on the Jacobian, then walks along the null space to pull the solution back inside joint limits, with PyBullet doing self-collision checks. Targets come in several coordinate systems (either spatula's full pose, both blades in the plane, etc.) so each primitive can be written in whatever frame is natural.</li>
+  <li><b>Dry-run first.</b> Every move is rolled out through the solver before anything is sent to the motors; if any waypoint is unreachable, the move is refused instead of half-executed.</li>
+</ul>
+
+<h6><b>2. A library of cooking motions</b></h6>
+
+<p>Most of the commit history is this part: dozens of &ldquo;dice onion&rdquo; commits, then flipping, piling, fish and zucchini. Each primitive takes a photo, segments it, works out geometry from the mask, and generates the motion.</p>
+
+<ul>
+  <li><b>Slicing.</b> One spatula holds the food while the other cuts, and the gap between them sets the slice thickness. Long things (zucchini, salmon) are sliced in batches: hold, make several cuts while closing the gap, re-grip further down, repeat, then pull the stem away.</li>
+  <li><b>Onions.</b> Halve, quarter with a press-and-chop, then dice each quarter in two directions. To find the root end, I fit a labelled onion template to the mask (shift, scale, rotation, optimized on boundary IoU from several starting angles) and carry its keypoints over.</li>
+  <li><b>Flip, pile, stir.</b> Flip finds the fillet's principal axes and edges, then scoops a spatula in under one long edge. Pile repeatedly finds the piece farthest from a target spot and pushes it in. Stir-and-scoop piles first if the food is spread too wide, then stirs.</li>
+  <li><b>Cleaning.</b> Fold one spatula out of the way and scrape the whole griddle with the other in overlapping passes.</li>
+</ul>
+
+<h6><b>3. Perception</b></h6>
+
+<p>The camera node crops the frame to the griddle and sends it to a Mask2Former model server along with the ingredients in the current recipe, so the model only picks between the things that should be there (FoodSeg103 categories). Masks come back as a ROS service response, and a fixed pixel-to-meter calibration turns them into griddle coordinates. I also tried stereo depth (OpenCV SGBM) from a stereo camera here; the full 3D version with depth cameras is in the point cloud tab.</p>
+
+<h6><b>4. Hardware drivers and tooling</b></h6>
+
+<ul>
+  <li><b>Serial driver.</b> A ROS node listens to joint states and converts each joint to motor ticks: seven motors on an STM32 board (spatulas, wrist, two Z motors) and the XY gantry on an Arduino, streamed every 20&nbsp;ms. A separate script handles joint calibration.</li>
+  <li><b>Sim and real.</b> The same planner code runs against RViz in sim mode or the real robot, switched by one launch parameter, and a recording launch file saves camera frames during real runs.</li>
+  <li><b>Operator panel.</b> A small GUI with buttons for flip / cut / stir / clean, ingredient checkboxes and a home button, which was the way to drive the robot by hand during testing.</li>
+</ul>

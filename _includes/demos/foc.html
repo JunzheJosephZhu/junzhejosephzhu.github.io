@@ -1,0 +1,164 @@
+<style>
+  #demo-foc .foc-intro { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+  #demo-foc .foc-intro .foc-text { flex: 1 1 320px; min-width: 0; }
+  #demo-foc .foc-intro .demo-video.vertical { flex: 0 1 260px; max-width: 260px; margin: 0 auto; }
+  #demo-foc .foc-log { list-style: none; padding: 0; margin: 0.75rem 0 1.25rem; border-left: 2px solid var(--global-divider-color); }
+  #demo-foc .foc-log li { position: relative; padding: 0.1rem 0 0.8rem 1rem; }
+  #demo-foc .foc-log li::before { content: ""; position: absolute; left: -6px; top: 0.45rem; width: 10px; height: 10px; border-radius: 50%; background: var(--global-bg-color); border: 2px solid var(--global-theme-color); }
+  #demo-foc .foc-log .tag { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--global-theme-color); font-weight: 600; }
+  #demo-foc .foc-log .row { display: block; font-size: 0.92rem; }
+  #demo-foc .foc-log .k { color: var(--global-text-color-light); }
+  #demo-foc .foc-math { overflow-x: auto; overflow-y: hidden; }
+  #demo-foc .foc-lab { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; margin: 1rem 0; padding: 1rem; border: 1px solid var(--global-divider-color); border-radius: 8px; background: var(--global-card-bg-color); }
+  #demo-foc .foc-lab svg { flex: 0 0 auto; width: 240px; max-width: 100%; height: auto; color: var(--global-text-color); }
+  #demo-foc .foc-ctl { flex: 1 1 220px; min-width: 0; font-size: 0.92rem; }
+  #demo-foc .foc-ctl input[type="range"] { width: 100%; accent-color: var(--global-theme-color); }
+  #demo-foc .foc-ctl table { width: 100%; margin-top: 0.5rem; border-collapse: collapse; }
+  #demo-foc .foc-ctl td { padding: 0.2rem 0; border: 0; }
+  #demo-foc .foc-ctl td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  #demo-foc .foc-bar { height: 8px; border-radius: 4px; background: var(--global-divider-color); overflow: hidden; margin-top: 0.4rem; }
+  #demo-foc .foc-bar > div { height: 100%; width: 100%; background: var(--global-theme-color); }
+  #demo-foc .foc-note { font-size: 0.85rem; color: var(--global-text-color-light); }
+  #demo-foc svg .ax { stroke: var(--global-text-color-light); stroke-width: 1; }
+  #demo-foc svg .lbl { fill: var(--global-text-color-light); font-size: 11px; font-family: inherit; }
+  #demo-foc svg .want { stroke: var(--global-text-color-light); stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+  #demo-foc svg .act { stroke: var(--global-text-color); stroke-width: 2.5; }
+  #demo-foc svg .tq { stroke: var(--global-theme-color); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
+  #demo-foc svg .proj { stroke: var(--global-text-color-light); stroke-width: 1; stroke-dasharray: 2 3; }
+  #demo-foc svg .arc { stroke: var(--global-theme-color); stroke-width: 1.5; fill: none; }
+</style>
+
+<div class="demo-video vertical">
+    <iframe src="https://www.youtube.com/embed/lDsaYEtGUZo?mute=1&enablejsapi=1" id="foc-video" title="Stepper FOC demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  </div>
+
+<h5>Stepper motor FOC: three months of debugging one motor</h5>
+
+<div class="foc-intro">
+  <div class="foc-text">
+    <p>At Tepan we had a custom board running field-oriented control (FOC) on a stepper motor, and that turned into probably the <b>biggest</b> engineering nightmare I've ever faced: three months of debugging where every fix just uncovered the next bug. Here's the debug log, then the math behind the worst bug, because it's a nice example of a tiny error getting multiplied by 50.</p>
+  </div>
+  
+</div>
+
+<h6 style="margin-top:1rem;">Debug log</h6>
+<ol class="foc-log">
+  <li>
+    <span class="tag">Bug 1 · Comms</span>
+    <span class="row"><span class="k">Symptom:</span> UART communication with the board randomly broke down.</span>
+    <span class="row"><span class="k">Cause:</span> a bug in a cyclic (ring) buffer.</span>
+  </li>
+  <li>
+    <span class="tag">Bug 2 · Calibration</span>
+    <span class="row"><span class="k">Symptom:</span> the "zero electric angle" (the offset between the sensor's zero and the motor's electrical zero) kept changing, even though it should be a constant of the hardware.</span>
+    <span class="row"><span class="k">Cause:</span> the position sensor was reporting incremental angles relative to power-on, not absolute angles. So every reboot had a different zero.</span>
+  </li>
+  <li>
+    <span class="tag">Bug 3 · The long one</span>
+    <span class="row"><span class="k">Symptom:</span> the motor would randomly get stuck as soon as there was a little bit of resistance.</span>
+    <span class="row"><span class="k">Suspects:</span> PWM issues, back-EMF, anything that would stop the motor from producing enough force. Countless tests later, none of it.</span>
+    <span class="row"><span class="k">Cause:</span> the magnet for the position sensor wasn't big enough, so position readings had small errors (around 0.5&deg;). It turns out stepper FOC is REALLY sensitive to those.</span>
+  </li>
+</ol>
+
+<h6>Why half a degree matters</h6>
+<p>FOC needs the rotor's <i>electrical</i> angle to know which way to point the stator's magnetic field. A standard 1.8&deg; hybrid stepper has \(N_p = 50\) pole pairs (200 steps/rev), and the electrical angle is the mechanical angle times that:</p>
+<div class="foc-math">
+$$\theta_e = N_p\,\theta_m = 50\,\theta_m \quad\Longrightarrow\quad \delta_e = 50\,\delta_m$$
+</div>
+<p>So a 2&deg; mechanical reading error becomes a 100&deg; electrical error.</p>
+
+<p>Now the torque. For a two-phase motor with rotor electrical angle \(\theta_e\), the torque from phase currents \(i_a, i_b\) is</p>
+<div class="foc-math">
+$$\tau = K_t\left(-i_a \sin\theta_e + i_b \cos\theta_e\right) = K_t\, i_q .$$
+</div>
+<p>FOC puts all the current on the q-axis, 90&deg; electrical ahead of the rotor flux. But it only knows the <i>measured</i> angle \(\hat\theta_e = \theta_e + \delta_e\), so it commands</p>
+<div class="foc-math">
+$$i_a = -I\sin\hat\theta_e, \qquad i_b = I\cos\hat\theta_e .$$
+</div>
+<p>Plugging in:</p>
+<div class="foc-math">
+$$\begin{aligned}\tau &= K_t I\left(\sin\hat\theta_e\sin\theta_e + \cos\hat\theta_e\cos\theta_e\right)\\ &= K_t I\cos(\hat\theta_e - \theta_e) = K_t I \cos\delta_e ,\end{aligned}$$
+</div>
+<p>and the rest of the current, \(i_d = i_a\cos\theta_e + i_b\sin\theta_e = -I\sin\delta_e\), points along the rotor flux and produces no torque at all. At \(\delta_e = 90^\circ\), which is a mechanical error of only \(90^\circ/50 = 1.8^\circ\) (one full step), you get \(\tau = 0\). The stator field lines up with the rotor's flux axis, so it pulls on the rotor without turning it, and the motor is stuck no matter how much current you push. Past that point the torque flips sign.</p>
+
+<div class="foc-lab" id="foc-lab">
+  <svg viewBox="0 0 240 240" role="img" aria-label="Current vector diagram in the rotor d-q frame">
+    <defs>
+      <marker id="foc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+    </defs>
+    <line class="ax" x1="20" y1="130" x2="225" y2="130"/>
+    <line class="ax" x1="120" y1="230" x2="120" y2="20"/>
+    <text class="lbl" x="232" y="146" text-anchor="end">d (rotor flux)</text>
+    <text class="lbl" x="126" y="28">q (torque)</text>
+    <line class="want" x1="120" y1="130" x2="120" y2="40"/>
+    <line class="tq" id="foc-tq" x1="120" y1="130" x2="120" y2="40"/>
+    <line class="proj" id="foc-proj" x1="120" y1="40" x2="120" y2="40"/>
+    <path class="arc" id="foc-arc" d=""/>
+    <line class="act" id="foc-act" x1="120" y1="130" x2="120" y2="40" marker-end="url(#foc-ah)"/>
+    <text class="lbl" id="foc-dl" x="0" y="0">δe</text>
+  </svg>
+  <div class="foc-ctl">
+    <label for="foc-slider">Mechanical angle error \(\delta_m\): <b id="foc-dm">0.50&deg;</b></label>
+    <input type="range" id="foc-slider" min="0" max="3.6" step="0.05" value="0.5">
+    <table>
+      <tr><td>Electrical error \(\delta_e = 50\,\delta_m\)</td><td id="foc-de">25&deg;</td></tr>
+      <tr><td>Torque vs. intended \(\cos\delta_e\)</td><td id="foc-cos">0.91</td></tr>
+    </table>
+    <div class="foc-bar"><div id="foc-bar"></div></div>
+    <p class="foc-note" style="margin-top:0.6rem;">Dashed: the current vector FOC thinks it's applying (pure q). Solid: where it actually points. Thick bar: the part that makes torque.</p>
+  </div>
+</div>
+
+<h6>What the sensor was actually doing</h6>
+<p>To find this, I'd spin the motor slowly through one full revolution open-loop (just stepping the field around with a fixed voltage, no FOC) and log, at 3200 points, the commanded angle minus what the position sensor read. If the sensor were perfect that would be zero everywhere, i.e. a circle on the polar plot below. It wasn't:</p>
+<figure class="demo-figure">
+  <img src="/assets/demos/foc/sensor-error.png" alt="Sensor reading error over one revolution for three setups: original magnet, bigger magnet, bigger magnet plus calibration" loading="lazy">
+  <figcaption>Logged calibration sweeps from our driver board, one revolution each, unloaded motor (mean offset removed). Error = commanded open-loop angle &minus; sensor reading, so it also contains a bit of the rotor's own tracking error. Left: polar view, radius exaggerated so a perfect sensor is the dashed circle. Right: same data in degrees, with the right axis showing what that becomes in electrical angle (&times;50). Peak-to-peak error: original magnet 1.81&deg;, bigger magnet 1.46&deg;, bigger magnet + linearity calibration 0.58&deg;.</figcaption>
+</figure>
+<p>With the original magnet the error swings up to about 0.94&deg; mechanical, i.e. ~47&deg; electrical, where \(\cos 47^\circ \approx 0.68\): a third of the torque gone, and it depends on where the shaft happens to be. This is the best explanation I have for why it looked random: the motor is fine at most angles, then hits a spot where the torque margin is thin and a little resistance stalls it. The bigger magnet got rid of the lumpy ripple and left a smooth two-lobed "ellipse", which a linearity calibration on top mostly flattened (max ~0.29&deg;, ~15&deg; electrical, \(\cos \approx 0.97\)).</p>
+
+<script>
+  (function () {
+    var root = document.getElementById('foc-lab');
+    if (!root) return;
+    var s = root.querySelector('#foc-slider');
+    var cx = 120, cy = 130, R = 90;
+    function pt(angDeg, r) { var a = angDeg * Math.PI / 180; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
+    function set(el, p0, p1) { el.setAttribute('x1', p0[0]); el.setAttribute('y1', p0[1]); el.setAttribute('x2', p1[0]); el.setAttribute('y2', p1[1]); }
+    function update() {
+      var dm = parseFloat(s.value), de = 50 * dm, c = Math.cos(de * Math.PI / 180);
+      var tip = pt(90 + de, R);
+      set(root.querySelector('#foc-act'), [cx, cy], tip);
+      set(root.querySelector('#foc-tq'), [cx, cy], [cx, cy - R * c]);
+      set(root.querySelector('#foc-proj'), tip, [cx, cy - R * c]);
+      var r = 28, a0 = pt(90, r), a1 = pt(90 + de, r), large = de > 180 ? 1 : 0;
+      root.querySelector('#foc-arc').setAttribute('d', de < 0.5 ? '' : 'M' + a0[0] + ',' + a0[1] + ' A' + r + ',' + r + ' 0 ' + large + ' 0 ' + a1[0] + ',' + a1[1]);
+      var lp = pt(90 + de / 2, r + 12), dl = root.querySelector('#foc-dl');
+      dl.setAttribute('x', lp[0] - 6); dl.setAttribute('y', lp[1] + 4);
+      dl.style.display = de < 8 ? 'none' : '';
+      root.querySelector('#foc-dm').textContent = dm.toFixed(2) + '°';
+      root.querySelector('#foc-de').textContent = Math.round(de) + '°';
+      root.querySelector('#foc-cos').textContent = (Math.abs(c) < 0.005 ? 0 : c).toFixed(2) + (c < -0.005 ? ' (reversed)' : Math.abs(c) < 0.005 ? ' (stuck)' : '');
+      var bar = root.querySelector('#foc-bar');
+      bar.style.width = (Math.abs(c) * 100) + '%';
+      bar.style.opacity = c < 0 ? 0.4 : 1;
+    }
+    s.addEventListener('input', update);
+    update();
+  })();
+</script>
+
+<script>
+  // tell the YouTube player to mute once it has loaded; retry briefly while the player boots
+  (function () {
+    var f = document.getElementById('foc-video');
+    if (!f) return;
+    f.addEventListener('load', function () {
+      var n = 0, t = setInterval(function () {
+        f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
+        if (++n >= 10) clearInterval(t);
+      }, 500);
+    });
+  })();
+</script>

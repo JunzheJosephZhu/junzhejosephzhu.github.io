@@ -1,0 +1,82 @@
+<style>
+  #demo-pointcloud .pc-flow { margin: 0.8rem 0 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  #demo-pointcloud .pc-lane { display: flex; align-items: stretch; gap: 0.35rem; flex-wrap: nowrap; }
+  #demo-pointcloud .pc-lane-label { flex: 0 0 4.2rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--global-text-color-light); align-self: center; }
+  #demo-pointcloud .pc-box { flex: 1 1 0; min-width: 0; border: 1px solid var(--global-divider-color); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--global-card-bg-color); font-size: 0.8rem; line-height: 1.3; color: var(--global-text-color); }
+  #demo-pointcloud .pc-box b { display: block; color: var(--global-theme-color); font-size: 0.85rem; }
+  #demo-pointcloud .pc-box code { font-size: 0.75rem; }
+  #demo-pointcloud .pc-arrow { flex: 0 0 auto; align-self: center; color: var(--global-text-color-light); font-size: 1rem; }
+  #demo-pointcloud .pc-merge { text-align: center; color: var(--global-text-color-light); font-size: 1rem; line-height: 1; }
+  #demo-pointcloud .pc-out { border: 1.5px solid var(--global-theme-color); border-radius: 6px; padding: 0.45rem 0.6rem; background: var(--global-card-bg-color); font-size: 0.85rem; text-align: center; }
+  #demo-pointcloud .pc-out b { color: var(--global-theme-color); }
+  #demo-pointcloud .pc-note { font-size: 0.85rem; color: var(--global-text-color-light); }
+  #demo-pointcloud ul { padding-left: 1.2rem; }
+  #demo-pointcloud li { margin-bottom: 0.3rem; }
+  @media (max-width: 600px) {
+    #demo-pointcloud .pc-lane { flex-direction: column; }
+    #demo-pointcloud .pc-lane-label { flex: none; align-self: flex-start; }
+    #demo-pointcloud .pc-arrow { transform: rotate(90deg); }
+  }
+</style>
+
+<div class="demo-video">
+  <iframe src="https://www.youtube.com/embed/4kL8rdjw-d4" title="Tepan point cloud segmentation demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+</div>
+
+<h5>Promptable point cloud segmentation at Tepan</h5>
+
+<p>A cooking robot needs to know where the onions are in 3D, not just in a picture, and "onion" isn't a fixed class you can bake in ahead of time: the recipe decides what to look for. So the vision stack takes a text prompt like <code>apple|onion</code>, segments those ingredients in the RGB images, and paints the result onto a fused point cloud from two depth cameras looking at the stovetop.</p>
+
+<div class="pc-flow" role="img" aria-label="Pipeline: two RGB-D cameras give aligned depth that is back-projected into the stovetop frame; the RGB images plus a class prompt go through a promptable Mask2Former that returns one heatmap per prompt; the heatmaps ride along with the 3D points and the argmax gives per-ingredient 3D segments.">
+  <div class="pc-lane">
+    <div class="pc-lane-label">Geometry</div>
+    <div class="pc-box"><b>2 RGB-D cameras</b>on opposite sides of the stove, depth aligned to RGB</div>
+    <div class="pc-arrow">&rarr;</div>
+    <div class="pc-box"><b>Back-project</b>every pixel to a 3D point</div>
+    <div class="pc-arrow">&rarr;</div>
+    <div class="pc-box"><b>Stovetop frame</b>via calibrated extrinsics; crop to the space above the stove</div>
+  </div>
+  <div class="pc-lane">
+    <div class="pc-lane-label">Semantics</div>
+    <div class="pc-box"><b>RGB + prompt</b><code>leafy greens|tomato|...</code></div>
+    <div class="pc-arrow">&rarr;</div>
+    <div class="pc-box"><b>Promptable Mask2Former</b>one query per prompted class</div>
+    <div class="pc-arrow">&rarr;</div>
+    <div class="pc-box"><b>Heatmaps</b>one probability map per prompt, plus a flat 0.1 &ldquo;background&rdquo; map</div>
+  </div>
+  <div class="pc-merge">&darr; each pixel's class probabilities ride along with its 3D point &darr;</div>
+  <div class="pc-out"><b>Per-ingredient 3D segments</b>: argmax per point, both cameras merged in one frame, handed to the robot</div>
+</div>
+
+<h6><b>1. A segmentation model you can prompt</b></h6>
+
+<p>The model is Mask2Former in Detectron2 with a ViT-Adapter on top of a DINOv2 ViT (I got ViT-giant training under FSDP too, but the deployed configs are ViT-B at 672px). Vanilla Mask2Former has a fixed set of learned object queries that cross-attend to the image features, and each query then guesses a class. I flipped that around: the class <em>is</em> the query. Each prompted class looks up its own learned query feature and positional embedding, the decoder runs with exactly those queries (padded to the batch max with a "null" token that's masked out of self-attention), and every query outputs the mask for its class. Ask for three ingredients and you get three heatmaps back.</p>
+
+<ul>
+  <li><b>Learning to say "not here".</b> During training I randomly add queries for classes that aren't in the image, so the model learns to return an empty mask instead of hallucinating the closest-looking thing.</li>
+  <li><b>Mixed datasets.</b> I trained on the public FoodSeg103 plus our own labelled ingredient set (175 fine-grained categories, or a coarser 48-group version, e.g. one "leafy greens" group for lettuce/spinach/kale/bok choy...). Each dataset gets its own token set, with a token map to share them where categories overlap, so slightly different label definitions don't fight each other.</li>
+  <li><b>Augmentations for a real kitchen</b>: heavy color jitter, Gaussian noise, greyscale, random shrinking, and pasting ingredients onto background images.</li>
+  <li><b>Serving</b>: a TorchServe handler that takes an image plus a class string and returns the probability heatmaps (not hard masks, so the 3D side can fuse them).</li>
+</ul>
+
+<figure class="demo-figure">
+  <img src="/assets/demos/pointcloud/mask_overlay.jpg" alt="Overhead camera frame of the stovetop with leafy greens, strawberries, an orange and a pack of snap peas, next to the same frame with the model's four prompted heatmaps overlaid in different colors" loading="lazy">
+  <figcaption>A frame from one of the stove cameras as the robot sees it (left), and the same frame with the four heatmaps from a four-ingredient prompt overlaid, one color per prompt, shown where the probability is above 0.5 (right).</figcaption>
+</figure>
+
+<p class="pc-note">One thing the error analysis taught me: accuracy tracked "how consistent does this thing look" about as much as data volume. Things that always look the same (egg tarts, figs) were great with few examples; liquids like coffee or juice, and lettuce, were the hard ones.</p>
+
+<h6><b>2. Pretraining the backbone on food</b></h6>
+
+<p>The backbone matters a lot when your labelled set is small and your images are ingredients on a stovetop, not ImageNet. So I continued DINOv2's self-supervised training (DINO + iBOT losses, ViT-B/14 with 4 registers, starting from Meta's checkpoint) on food images: Recipe1M+ (about 13.7M images) plus extra food images, about 20M in total. To get more ingredient-y images I also went through all the OpenImages tags and had GPT-4 decide which ones are raw ingredients rather than dishes.</p>
+
+<p>This ran on 8 nodes of 8&times;L4 on GCP (64 GPUs). The first epochs train only the DINO/iBOT heads with the backbone frozen, so the randomly-initialized heads don't wreck the pretrained features, and I tracked progress with linear-probe evals on Food-101. The resulting "food20m" weights are what the segmentation model above loads.</p>
+
+<h6><b>3. Getting a fused point cloud out of two depth cameras</b></h6>
+
+<ul>
+  <li><b>Camera drivers.</b> One of the depth cameras we used (Deptrum Aurora 900) only came with a C++ SDK, so I wrote pybind11 bindings that open the device, set exposure and depth filters, and hand back aligned RGB/depth frames and intrinsics as numpy arrays. With the Orbbec cameras the demo runs on now, the fun part was USB bandwidth: two cameras streaming high-res RGB would make one depth stream silently stop.</li>
+  <li><b>Extrinsics.</b> Detect an AprilGrid in both cameras, get each camera's pose from a DLT, then refine the camera-to-camera transform with my own ICP: nearest-neighbour matches that also have to agree in color, then a closed-form SVD (Procrustes) solve, repeated across several captures.</li>
+  <li><b>A world frame that means something.</b> RANSAC-fit the stovetop plane in the merged cloud, put the origin at the stove center between the two cameras, z up. Now "above the stove, inside an 80&times;50 cm box" is a one-line mask, which strips out everything that isn't food on the stove.</li>
+  <li><b>Lifting masks to 3D.</b> Since depth is aligned to RGB, every pixel's heatmap vector just travels with its back-projected point. Both cameras' points go into the stovetop frame, each point takes the argmax class (background wins below 0.1), and you get per-ingredient 3D segments from both sides at once. I also tried smoothing these with a distance-weighted vote across neighbouring points, the other camera and past frames, but it's turned off in the demo.</li>
+</ul>
