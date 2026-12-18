@@ -14,6 +14,14 @@
   .demos-pane .demo-figure img { max-width: 100%; height: auto; border-radius: 6px; }
   .demos-pane .demo-figure figcaption { font-size: 0.85rem; color: var(--global-text-color-light); margin-top: 0.35rem; }
   .demos-pane .demo-embed { width: 100%; border: 1px solid var(--global-divider-color); border-radius: 6px; }
+  /* fallback when YouTube is unreachable (e.g. mainland China): looping GIF + play button linking to Baidu Pan */
+  .demos-pane .demo-video.yt-fb { aspect-ratio: auto; }
+  .yt-fb a { position: relative; display: block; border-radius: 6px; overflow: hidden; text-decoration: none; }
+  .yt-fb img { display: block; width: 100%; height: auto; }
+  .yt-fb .yt-fb-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(0,0,0,0.6); }
+  .yt-fb .yt-fb-play::after { content: ""; position: absolute; left: 25px; top: 19px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent #fff; }
+  .yt-fb a:hover .yt-fb-play { background: rgba(204,0,0,0.85); }
+  .yt-fb .yt-fb-note { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: #fff; background: rgba(0,0,0,0.55); }
 </style>
 
 <div class="demos">
@@ -53,5 +61,35 @@
       window.dispatchEvent(new Event('resize'));
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { select(t); }); });
+  })();
+</script>
+
+<script>
+  // If YouTube can't be reached (e.g. from mainland China), swap each demo video for a short GIF that links to Baidu Pan.
+  (function () {
+    var FALLBACK = {
+      '7j0B6Bh6FKw': ['tepan', 'https://pan.baidu.com/s/1DXp55se59ZaDc7wW5Uwo3A?pwd=1234'],
+      's9EOxJvgYw4': ['pepper', 'https://pan.baidu.com/s/1GDOr2kKjGvZEqYBYwU4n4g?pwd=1234'],
+      'OOp7t-b78PE': ['ik', 'https://pan.baidu.com/s/19RSW3gtzuONAuHCgrLKQ_Q?pwd=1234'],
+      '4kL8rdjw-d4': ['pointcloud', 'https://pan.baidu.com/s/1WFl6jdGLErDGmrNvEnrnAQ?pwd=1234'],
+      'lDsaYEtGUZo': ['foc', 'https://pan.baidu.com/s/1adulHVmO9afUYLFnFyoyPw?pwd=1234']
+    };
+    var done = false;
+    function swap() {
+      if (done) return; done = true;
+      document.querySelectorAll('.demos-pane .demo-video iframe[src*="youtube.com/embed/"]').forEach(function (f) {
+        var m = f.src.match(/embed\/([\w-]+)/), fb = m && FALLBACK[m[1]];
+        if (!fb) return;
+        var box = f.parentNode;
+        box.classList.add('yt-fb');
+        box.innerHTML = '<a href="' + fb[1] + '" target="_blank" rel="noopener" title="在百度网盘观看完整视频">' +
+          '<img src="/assets/demos/fallback/' + fb[0] + '.gif" alt="' + (f.title || 'Demo video') + '">' +
+          '<span class="yt-fb-play"></span><span class="yt-fb-note">点击在百度网盘观看完整视频（提取码 1234）</span></a>';
+      });
+    }
+    var probe = new Image(), timer = setTimeout(swap, 4000);
+    probe.onload = function () { if (!done) { done = true; clearTimeout(timer); } };
+    probe.onerror = function () { clearTimeout(timer); swap(); };
+    probe.src = 'https://www.youtube.com/favicon.ico?_=' + Date.now();
   })();
 </script>
