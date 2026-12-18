@@ -26,3 +26,10 @@ Previously, I graduated from UIUC in Electrical Engineering in 2.5 years with a 
 {::nomarkdown}
 {% include demos.html %}
 {:/nomarkdown}
+
+The 2 problems I care about the most:
+
+1. **How to efficiently bridge robot-use LLMs with low-level control?** Robot-use LLMs can reason, but they don't natively work in the action space (i.e. have the muscle memory) of specific embodiments. How do we develop a protocol (e.g. a 3D spline, affordances, or something more implicit?) that universally translates a robot-use LLM into low-level control commands, at low latency and high throughput?
+2. **How to simulate the physical world accurately?** We don't yet have accurate physics models for a ton of things (meat being cooked, paper folding, yarns in ropes, etc). AI is clearly making scientific breakthroughs in easily provable things (math, coding), while physics is a state machine only partially observable through sensor signals like video and force. Can AI reverse engineer the physical world through these signals and give us an accurate copy of the real world?
+
+<div style="margin-bottom: 2.5rem"></div>
