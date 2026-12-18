@@ -18,7 +18,7 @@ social: true  # includes social icons at the bottom of the page
 ---
 I am a roboticist/AI researcher focused on both building physical robots and training AI agents with RL. I started training neural networks in 2019, beginning with an LSTM that generated Shakespeare-style sonnets one character at a time. Since then, my research has spanned robotics, 3D vision, and reinforcement learning for large language models.
 
-I declined a PhD offer from Berkeley AI(BAIR) and attended the master’s program in Stanford CS. I published some research papers under the supervision of Jiajun Wu in <a href="https://svl.stanford.edu/">Stanford Vision and Learning Lab</a>(directed by Fei-Fei Li), and with Sanmi Koyejo in <a href="https://ilwiki.stanford.edu/doku.php?id=snap-servers:snap-servers">SNAP</a>. I later dropped out and founded a startup to build robot chefs for 3+ years. Recently, I've been building AI agents at Jump Trading.
+I went to Stanford CS. I published some research papers under the supervision of Jiajun Wu in <a href="https://svl.stanford.edu/">Stanford Vision and Learning Lab</a>(directed by Fei-Fei Li), and with Sanmi Koyejo in <a href="https://ilwiki.stanford.edu/doku.php?id=snap-servers:snap-servers">SNAP</a>. I later dropped out and founded a startup to build robot chefs for 3+ years. Recently, I've been building AI agents at Jump Trading.
 
 Previously, I graduated from UIUC in Electrical Engineering in 2.5 years with a top GPA and published a few papers, advised by <a href="http://www.ifp.illinois.edu/~hasegawa/">Prof. Mark Hasegawa-Johnson</a>.
 
