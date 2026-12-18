@@ -25,6 +25,8 @@ $$\delta_i = \frac{r_i}{c} + \gamma V(P_{i+1}) - V(P_i), \qquad A_i = \delta_i +
 
 <p>Each turn's advantage \(A_i\) is then spread over that turn's own response tokens, whitened across the whole batch, and fed to the usual PPO-clip loss with a small KL penalty to the reference policy. Now a click that moves the page somewhere better gets credit, and one that wipes the search box gets blamed, regardless of how the rest of the episode went.</p>
 
+<p>Credit assignment alone wasn't enough, though. The model would sometimes just scroll up and down a page indefinitely, even after it had hit the bottom or clearly couldn't find what it was looking for. Each scroll looks harmless on its own, so nothing pushed it to stop. So every turn also gets a \(-1\) step penalty on top of the task reward. Now dithering has a cost on each turn, and the agent learns to commit, try something else, or call <code>finished()</code> instead of burning its 60 turns.</p>
+
 <h6><b>The environment &amp; training harness</b></h6>
 
 <iframe class="demo-embed rl-embed" data-src="/assets/demos/rl/arena_diagrams.html#harness" title="Arena environment and training harness" style="height: 820px;" scrolling="no"></iframe>
