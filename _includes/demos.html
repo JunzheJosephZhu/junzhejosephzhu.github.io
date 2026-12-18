@@ -59,6 +59,8 @@
       // panes typeset while hidden can have wrong sizes, so re-typeset on show
       if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById(tab.getAttribute('aria-controls'))]);
       window.dispatchEvent(new Event('resize'));
+      // browsers may skip autoplay for videos that were hidden at load, so start them when their pane is shown
+      document.getElementById(tab.getAttribute('aria-controls')).querySelectorAll('video[autoplay]').forEach(function (v) { var p = v.play(); if (p) p.catch(function () {}); });
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { select(t); }); });
   })();
