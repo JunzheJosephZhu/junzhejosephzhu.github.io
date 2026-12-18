@@ -87,9 +87,9 @@
           '<span class="yt-fb-play"></span><span class="yt-fb-note">点击在百度网盘观看完整视频（提取码 1234）</span></a>';
       });
     }
-    var probe = new Image(), timer = setTimeout(swap, 4000);
-    probe.onload = function () { if (!done) { done = true; clearTimeout(timer); } };
-    probe.onerror = function () { clearTimeout(timer); swap(); };
-    probe.src = 'https://www.youtube.com/favicon.ico?_=' + Date.now();
+    // generate_204 is an empty response, and fetch resolves as soon as headers arrive, so busy players don't delay it
+    var timer = setTimeout(swap, 6000);
+    fetch('https://www.youtube.com/generate_204?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
+      .then(function () { if (!done) { done = true; clearTimeout(timer); } }, function () { clearTimeout(timer); swap(); });
   })();
 </script>
