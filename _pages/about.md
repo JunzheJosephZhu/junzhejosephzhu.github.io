@@ -4,9 +4,10 @@ title: about
 permalink: /
 subtitle: <a class=extra_space href='https://www.linkedin.com/in/joseph-junzhe-zhu-38023113b/'>Linkedin</a> <a class=extra_space href='https://x.com/josephzhu2000'>Twitter</a> <a class=extra_space href='https://scholar.google.com/citations?user=ss3SR9YAAAAJ&hl=en'>Google Scholar</a> <a class=extra_space href='https://github.com/JunzheJosephZhu'>Github</a> <a class=extra_space href='mailto:junzhe.joseph.zhu@gmail.com'>Email</a> <a href=# class="collapsible extra_space">Wechat</a> <a class="content">josephz2000</a> 
 
+lazy_math: true  # MathJax only loads when a demo tab with math is opened
 profile:
   align: right
-  image: burning man profile picture.jpg
+  image: profile_small.jpg
   image_circular: false # crops the image to make it circular
   address: >
 

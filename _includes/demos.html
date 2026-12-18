@@ -16,12 +16,12 @@
   .demos-pane .demo-embed { width: 100%; border: 1px solid var(--global-divider-color); border-radius: 6px; }
   /* fallback when YouTube is unreachable (e.g. mainland China): looping GIF + play button linking to Baidu Pan */
   .demos-pane .demo-video.yt-fb { aspect-ratio: auto; }
-  .yt-fb a { position: relative; display: block; border-radius: 6px; overflow: hidden; text-decoration: none; }
-  .yt-fb img { display: block; width: 100%; height: auto; }
-  .yt-fb .yt-fb-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(0,0,0,0.6); }
+  .yt-fb-box { position: relative; border-radius: 6px; overflow: hidden; background: #000; }
+  .yt-fb-box img { display: block; width: 100%; height: auto; min-height: 120px; cursor: pointer; }
+  .yt-fb .yt-fb-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,0.6); cursor: pointer; }
   .yt-fb .yt-fb-play::after { content: ""; position: absolute; left: 25px; top: 19px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent #fff; }
-  .yt-fb a:hover .yt-fb-play { background: rgba(204,0,0,0.85); }
-  .yt-fb .yt-fb-note { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: #fff; background: rgba(0,0,0,0.55); }
+  .yt-fb .yt-fb-play:hover { background: rgba(204,0,0,0.85); }
+  .yt-fb .yt-fb-note { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: #fff; background: rgba(0,0,0,0.55); text-decoration: underline; }
 </style>
 
 <div class="demos">
@@ -48,51 +48,73 @@
 </div>
 
 <script>
-  (function () {
-    var tabs = document.querySelectorAll('.demos-tab');
-    function select(tab) {
-      tabs.forEach(function (t) {
-        var on = t === tab;
-        t.setAttribute('aria-selected', on);
-        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-      });
-      // panes typeset while hidden can have wrong sizes, so re-typeset on show
-      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById(tab.getAttribute('aria-controls'))]);
-      window.dispatchEvent(new Event('resize'));
-      // browsers may skip autoplay for videos that were hidden at load, so start them when their pane is shown
-      document.getElementById(tab.getAttribute('aria-controls')).querySelectorAll('video[autoplay]').forEach(function (v) { var p = v.play(); if (p) p.catch(function () {}); });
-    }
-    tabs.forEach(function (t) { t.addEventListener('click', function () { select(t); }); });
-  })();
-</script>
-
-<script>
-  // If YouTube can't be reached (e.g. from mainland China), swap each demo video for a short GIF that links to Baidu Pan.
+  // Tabs. Media inside a pane (iframes, looping clips, posters) is only fetched when that pane is first shown,
+  // and YouTube players only once we know YouTube is reachable. Otherwise (e.g. mainland China) each player
+  // becomes a small still with a play button: pressing it loads a short GIF preview, and the caption links to
+  // the full video on Baidu Pan.
   (function () {
     var FALLBACK = {
       '7j0B6Bh6FKw': ['tepan', 'https://pan.baidu.com/s/1DXp55se59ZaDc7wW5Uwo3A?pwd=1234'],
       's9EOxJvgYw4': ['pepper', 'https://pan.baidu.com/s/1GDOr2kKjGvZEqYBYwU4n4g?pwd=1234'],
       'OOp7t-b78PE': ['ik', 'https://pan.baidu.com/s/19RSW3gtzuONAuHCgrLKQ_Q?pwd=1234'],
-      '4kL8rdjw-d4': ['pointcloud', 'https://pan.baidu.com/s/1WFl6jdGLErDGmrNvEnrnAQ?pwd=1234'],
       'u3gq4a7xHl8': ['teleop', 'https://pan.baidu.com/s/1WXj6DmVuf3ngi-vW_wBerg?pwd=1234'],
+      '4kL8rdjw-d4': ['pointcloud', 'https://pan.baidu.com/s/1WFl6jdGLErDGmrNvEnrnAQ?pwd=1234'],
       'lDsaYEtGUZo': ['foc', 'https://pan.baidu.com/s/1adulHVmO9afUYLFnFyoyPw?pwd=1234']
     };
-    var done = false;
-    function swap() {
-      if (done) return; done = true;
-      document.querySelectorAll('.demos-pane .demo-video iframe[src*="youtube.com/embed/"]').forEach(function (f) {
-        var m = f.src.match(/embed\/([\w-]+)/), fb = m && FALLBACK[m[1]];
+    var yt = 'pending'; // 'pending' | 'ok' | 'blocked'
+    var tabs = document.querySelectorAll('.demos-tab');
+    function paneOf(tab) { return document.getElementById(tab.getAttribute('aria-controls')); }
+    function current() { var t = document.querySelector('.demos-tab[aria-selected="true"]'); return t && paneOf(t); }
+
+    function activate(pane) {
+      if (!pane) return;
+      pane.querySelectorAll('[data-src]').forEach(function (el) {
+        if (el.tagName === 'IFRAME' && el.getAttribute('data-src').indexOf('youtube.com/') !== -1 && yt !== 'ok') return;
+        el.src = el.getAttribute('data-src');
+        el.removeAttribute('data-src');
+      });
+      pane.querySelectorAll('video[data-poster]').forEach(function (v) { v.poster = v.getAttribute('data-poster'); v.removeAttribute('data-poster'); });
+      pane.querySelectorAll('video[data-autoplay]').forEach(function (v) { var p = v.play(); if (p) p.catch(function () {}); });
+      if (window.loadMathJax && /\\\(|\$\$/.test(pane.textContent)) loadMathJax();
+    }
+
+    function select(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on);
+        paneOf(t).hidden = !on;
+      });
+      activate(paneOf(tab));
+      // panes typeset while hidden can have wrong sizes, so re-typeset on show
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([paneOf(tab)]);
+      window.dispatchEvent(new Event('resize'));
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { select(t); }); });
+
+    function fallback() {
+      document.querySelectorAll('.demos-pane .demo-video iframe[data-src*="youtube.com/embed/"]').forEach(function (f) {
+        var m = f.getAttribute('data-src').match(/embed\/([\w-]+)/), fb = m && FALLBACK[m[1]];
         if (!fb) return;
-        var box = f.parentNode;
+        var box = f.parentNode, base = '/assets/demos/fallback/' + fb[0];
         box.classList.add('yt-fb');
-        box.innerHTML = '<a href="' + fb[1] + '" target="_blank" rel="noopener" title="在百度网盘观看完整视频">' +
-          '<img src="/assets/demos/fallback/' + fb[0] + '.gif" alt="' + (f.title || 'Demo video') + '">' +
-          '<span class="yt-fb-play"></span><span class="yt-fb-note">点击在百度网盘观看完整视频（提取码 1234）</span></a>';
+        box.innerHTML = '<div class="yt-fb-box"><img data-src="' + base + '.jpg" alt="' + (f.title || 'Demo video') + '">' +
+          '<button type="button" class="yt-fb-play" aria-label="播放预览"></button>' +
+          '<a class="yt-fb-note" href="' + fb[1] + '" target="_blank" rel="noopener">在百度网盘观看完整视频（提取码 1234）</a></div>';
+        var img = box.querySelector('img'), btn = box.querySelector('.yt-fb-play');
+        function play() {
+          if (btn.parentNode) { btn.remove(); img.src = base + '.gif'; img.title = '点击在百度网盘观看完整视频'; }
+          else window.open(fb[1], '_blank', 'noopener');
+        }
+        btn.addEventListener('click', play);
+        img.addEventListener('click', play);
       });
     }
-    // generate_204 is an empty response, and fetch resolves as soon as headers arrive, so busy players don't delay it
-    var timer = setTimeout(swap, 6000);
-    fetch('https://www.youtube.com/generate_204?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' })
-      .then(function () { if (!done) { done = true; clearTimeout(timer); } }, function () { clearTimeout(timer); swap(); });
+
+    activate(current());
+    // generate_204 is an empty response, and fetch resolves as soon as headers arrive
+    var timer = setTimeout(function () { if (yt === 'pending') { yt = 'blocked'; fallback(); activate(current()); } }, 4000);
+    fetch('https://www.youtube.com/generate_204?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(
+      function () { if (yt === 'pending') { yt = 'ok'; clearTimeout(timer); activate(current()); } },
+      function () { if (yt === 'pending') { yt = 'blocked'; clearTimeout(timer); fallback(); activate(current()); } });
   })();
 </script>

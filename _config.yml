@@ -222,7 +222,7 @@ defaults:
 # -----------------------------------------------------------------------------
 
 jekyll-minifier:
-  exclude: ['robots.txt']
+  exclude: ['robots.txt', 'assets/vendor/**/*']
   uglifier_args:
     harmony: true
 

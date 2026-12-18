@@ -9,17 +9,17 @@
   #demo-ik .ik-row .demo-video.vertical { flex: 0 0 36%; }
   #demo-ik .ik-row .demo-video.yt-fb { aspect-ratio: 16 / 9; }
   #demo-ik .ik-row .demo-video.vertical.yt-fb { aspect-ratio: 9 / 16; }
-  #demo-ik .ik-row .yt-fb a { position: absolute; inset: 0; background: #000; }
-  #demo-ik .ik-row .yt-fb img { height: 100%; object-fit: contain; }
+  #demo-ik .ik-row .yt-fb-box { position: absolute; inset: 0; }
+  #demo-ik .ik-row .yt-fb-box img { height: 100%; object-fit: contain; }
   @media (max-width: 600px) { #demo-ik .ik-row { flex-direction: column; } #demo-ik .ik-row .demo-video { width: 100%; flex: none; } #demo-ik .ik-row .demo-video.vertical { width: 60%; margin: 0 auto; } }
 </style>
 
 <div class="ik-row">
   <div class="demo-video">
-    <iframe src="https://www.youtube.com/embed/OOp7t-b78PE" title="Tepan inverse kinematics in simulation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
+    <iframe data-src="https://www.youtube.com/embed/OOp7t-b78PE" title="Tepan inverse kinematics in simulation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
   </div>
   <div class="demo-video vertical">
-    <iframe src="https://www.youtube.com/embed/u3gq4a7xHl8" title="VR teleoperation of the Tepan robot" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
+    <iframe data-src="https://www.youtube.com/embed/u3gq4a7xHl8" title="VR teleoperation of the Tepan robot" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
   </div>
 </div>
 
@@ -41,5 +41,5 @@
 
 <p>Here's the full pipeline from one VR message to one set of joint targets. Click any node to see what it does, its key numbers, and where it lives in the code.</p>
 
-<iframe class="demo-embed" src="/assets/demos/ik/ik_map.html" title="Interactive map of the knife-and-fork IK solver" style="height: 900px;" loading="lazy"></iframe>
+<iframe class="demo-embed" data-src="/assets/demos/ik/ik_map.html" title="Interactive map of the knife-and-fork IK solver" style="height: 900px;" loading="lazy"></iframe>
 <p class="ik-note">Interactive map of <code>ik_solver.py</code>. On a narrow screen, the details panel sits above the graph.</p>
