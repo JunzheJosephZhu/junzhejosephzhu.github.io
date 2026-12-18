@@ -1,0 +1,16 @@
+<div class="demo-video"><iframe src="https://www.youtube.com/embed/sRdx3sa6ryk" title="See, Hear, Feel: Smart Sensory Fusion for Robotic Manipulation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+
+<figure class="demo-figure">
+  <img style="max-width:min(100%,720px)" src="/assets/demos/seehearfeel/concept.png" alt="Robot that sees with a camera, hears with a contact microphone, and feels with a tactile sensor" loading="lazy">
+</figure>
+
+<h5>See, Hear, Feel: multisensory fusion for robot manipulation</h5>
+<p>
+  My work at Jiajun Wu and Fei-Fei Li's lab at Stanford. I was exploring how well a robot can fuse multimodal information, such as touch, with vision. The robot sees with a camera, hears with a contact microphone, and feels with a vision-based tactile sensor, and it uses all three for dense packing and pouring.
+</p>
+<p>
+  I tried a VLA-style transformer that takes patches from every modality and processes them together as one sequence. It taught me a bitter lesson: there wasn't nearly enough data for that, and the network overfit badly.
+</p>
+<p>
+  <a href="https://ai.stanford.edu/~rhgao/see_hear_feel/">Project page</a> · <a href="https://arxiv.org/abs/2212.03858">Paper (CoRL 2022)</a> · <a href="https://github.com/JunzheJosephZhu/see_hear_feel">Code</a>
+</p>
